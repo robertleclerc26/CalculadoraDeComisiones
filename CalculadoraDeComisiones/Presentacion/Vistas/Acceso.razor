@@ -1,0 +1,46 @@
+﻿@page "/acceso"
+@inject NavigationManager NavManager
+@inject IServicioAutenticacionUsuario AuthServicio
+
+<div class="calc-header">
+    <h1>Iniciar <span class="main-accent">Sesión</span></h1>
+    <h2 class="subtitle">Accede a tu cuenta para gestionar tus comisiones</h2>
+</div>
+<section class="paneles" style="justify-content: center;">
+    <div class="panel izquierda" style="max-width: 480px; flex: none; width: 100%;">
+        <h3>Credenciales</h3>
+        <label>
+            Correo
+            <input type="text" @bind="Correo" placeholder="admin@comisiones.com" />
+        </label>
+        <label>
+            Contraseña
+            <input type="password" @bind="Contrasena" placeholder="Tu contraseña" />
+        </label>
+        <button class="btn-principal" @onclick="IniciarSesion">Iniciar Sesión</button>
+        @if (!string.IsNullOrEmpty(Mensaje))
+        {
+            <p style="margin-top: 14px; color: #ff6b6b; text-align: center;">@Mensaje</p>
+        }
+    </div>
+</section>
+
+@code {
+    public string Correo { get; set; } = "";
+    public string Contrasena { get; set; } = "";
+    public string Mensaje { get; set; } = "";
+
+    void IniciarSesion()
+    {
+        var resultado = AuthServicio.IniciarSesion(new EntradaInicioSesion
+        {
+            Correo = Correo,
+            Contrasena = Contrasena
+        });
+
+        if (resultado != null)
+            NavManager.NavigateTo("/inicio");
+        else
+            Mensaje = "Correo o contraseña incorrectos.";
+    }
+}

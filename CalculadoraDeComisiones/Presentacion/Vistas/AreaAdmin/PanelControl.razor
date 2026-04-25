@@ -1,0 +1,28 @@
+﻿@page "/adminpanel"
+
+<div class="calc-header">
+    <h1>Panel de <span class="main-accent">Administración</span></h1>
+    <h2 class="subtitle">Gestiona vendedores, países y configuraciones del sistema</h2>
+</div>
+
+<section class="paneles">
+    <div class="panel" style="flex: 1 1 30%; min-width: 220px;">
+        <h3>👥 Vendedores</h3>
+        <p style="color: #aaa; margin: 10px 0 20px;">Gestiona los vendedores registrados en el sistema.</p>
+        <button class="btn-principal">Ver Vendedores</button>
+    </div>
+    <div class="panel" style="flex: 1 1 30%; min-width: 220px;">
+        <h3>🌍 Países</h3>
+        <p style="color: #aaa; margin: 10px 0 20px;">Configura tasas de comisión por país y región.</p>
+        <a href="/admin/paises" class="btn-principal" style="display:block; text-align:center; text-decoration:none;">
+            Gestionar Países
+        </a>
+    </div>
+    <div class="panel" style="flex: 1 1 30%; min-width: 220px;">
+        <h3>📊 Reportes</h3>
+        <p style="color: #aaa; margin: 10px 0 20px;">Consulta reportes generales de comisiones.</p>
+        <a href="/historial" class="btn-principal" style="display:block; text-align:center; text-decoration:none;">
+            Ver Historial
+        </a>
+    </div>
+</section>

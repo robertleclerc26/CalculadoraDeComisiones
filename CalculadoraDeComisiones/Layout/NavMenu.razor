@@ -1,0 +1,18 @@
+﻿@inject NavigationManager NavManager
+
+<nav class="calc-navbar">
+    <span class="brand">Calculadora de Comisiones</span>
+    <a href="/inicio" class="calc-link">Calculadora</a>
+    <a href="/historial" class="calc-link">Historial</a>
+    <a href="/acceso" class="calc-link">Acceso</a>
+    <a href="/adminpanel" class="calc-link">Panel Admin</a>
+    <a href="/admin/paises" class="calc-link">Países</a>
+    <button class="login-btn" @onclick="IrAAcceso">Iniciar Sesión</button>
+</nav>
+
+@code {
+    void IrAAcceso()
+    {
+        NavManager.NavigateTo("/acceso");
+    }
+}

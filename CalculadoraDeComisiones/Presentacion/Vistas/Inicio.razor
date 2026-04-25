@@ -1,0 +1,150 @@
+﻿@page "/inicio"
+@inject IDatosPaises DatosPaises
+@inject ILogicaComision LogicaComision
+@inject IServicioTransacciones ServicioTransacciones
+
+<div class="calc-header">
+    <h1>Calculadora de <span class="main-accent">Comisiones</span></h1>
+    <h2 class="subtitle">Calcula tu comisión de forma rápida según tu país y ventas mensuales</h2>
+</div>
+
+<section class="paneles">
+    <div class="panel izquierda">
+        <h3>Nueva Comisión</h3>
+        <label>
+            Vendedor
+            <input type="text" @bind="Vendedor" placeholder="Nombre del vendedor" />
+        </label>
+        <label>
+            País
+            <select @bind="Pais" style="display:block; width:100%; padding:9px; margin-top:2px; margin-bottom:15px; border:1px solid #222; border-radius:5px; background:#222; color:#fff; font-size:1em;">
+                <option value="">-- Selecciona un país --</option>
+                @foreach (var nacion in Paises)
+                {
+                    <option value="@nacion.Nombre">@nacion.Nombre (@nacion.Moneda)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Ventas Totales
+            <input type="number" @bind="VentasTotales" placeholder="0.00" min="0" />
+        </label>
+        <label>
+            Descuentos
+            <input type="number" @bind="Descuentos" placeholder="0.00" min="0" />
+        </label>
+        <label>
+            Mes
+            <select @bind="Mes" style="display:block; width:100%; padding:9px; margin-top:2px; margin-bottom:15px; border:1px solid #222; border-radius:5px; background:#222; color:#fff; font-size:1em;">
+                <option value="">-- Selecciona un mes --</option>
+                <option>Enero</option>
+                <option>Febrero</option>
+                <option>Marzo</option>
+                <option>Abril</option>
+                <option>Mayo</option>
+                <option>Junio</option>
+                <option>Julio</option>
+                <option>Agosto</option>
+                <option>Septiembre</option>
+                <option>Octubre</option>
+                <option>Noviembre</option>
+                <option>Diciembre</option>
+            </select>
+        </label>
+        <label>
+            Año
+            <input type="number" @bind="Ano" />
+        </label>
+        <button class="btn-principal" @onclick="CalcularComision">Calcular Comisión</button>
+        @if (!string.IsNullOrEmpty(Mensaje))
+        {
+            <p style="margin-top: 14px; color: #ff6b6b; text-align: center;">@Mensaje</p>
+        }
+    </div>
+    <div class="panel derecha">
+        <h3>
+            @(string.IsNullOrEmpty(VendedorCalculado) ? "Resultado" : VendedorCalculado)
+            — @Pais @($"{Mes} {Ano}")
+            <span class="tag">@Tier</span>
+        </h3>
+        <div class="resumen">
+            <div><span>Ventas Totales:</span> <span>@VentasTotales.ToString("N2")</span></div>
+            <div><span>Descuentos:</span> <span>-@Descuentos.ToString("N2")</span></div>
+            <div><span>Ventas Netas:</span> <span>@((VentasTotales - Descuentos).ToString("N2"))</span></div>
+            <div><span>Tasa (@((TasaComision * 100).ToString("N2"))%):</span> <span>@(((VentasTotales - Descuentos) * TasaComision).ToString("N2"))</span></div>
+        </div>
+        <div class="total">
+            <span>Total a Recibir</span>
+            <div class="total-monto">$@Comision.ToString("N2")</div>
+        </div>
+    </div>
+</section>
+
+@code {
+    public string Vendedor { get; set; } = "";
+    public string VendedorCalculado { get; set; } = "";
+    public string Pais { get; set; } = "";
+    public double VentasTotales { get; set; }
+    public double Descuentos { get; set; }
+    public string Mes { get; set; } = "";
+    public int Ano { get; set; } = 2026;
+    public double TasaComision { get; set; }
+    public double Comision { get; set; }
+    public string Tier { get; set; } = "STANDARD";
+    public string Mensaje { get; set; } = "";
+    private List<Nacion> Paises = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await DatosPaises.CargarAsync();
+        Paises = DatosPaises.ObtenerPaises();
+    }
+
+    async Task CalcularComision()
+    {
+        if (string.IsNullOrEmpty(Pais))
+        {
+            Mensaje = "Selecciona un país primero.";
+            return;
+        }
+        if (string.IsNullOrEmpty(Vendedor))
+        {
+            Mensaje = "Ingresa el nombre del vendedor.";
+            return;
+        }
+        if (string.IsNullOrEmpty(Mes))
+        {
+            Mensaje = "Selecciona un mes.";
+            return;
+        }
+
+        var resultado = LogicaComision.Calcular(new EntradaCalculoComision
+        {
+            Vendedor = Vendedor,
+            Pais = Pais,
+            VentasTotales = VentasTotales,
+            Descuentos = Descuentos,
+            Mes = Mes,
+            Ano = Ano
+        });
+
+        Comision = resultado.ComisionFinal;
+        Tier = resultado.Tier;
+        TasaComision = resultado.TasaUsada;
+        VendedorCalculado = Vendedor;
+        Mensaje = "";
+
+        await ServicioTransacciones.GuardarTransaccionAsync(new Transaccion
+        {
+            Vendedor = Vendedor,
+            Pais = Pais,
+            Mes = Mes,
+            Ano = Ano,
+            VentasTotales = VentasTotales,
+            Descuentos = Descuentos,
+            Comision = resultado.ComisionFinal,
+            Tier = resultado.Tier,
+            TasaUsada = resultado.TasaUsada
+        });
+    }
+}

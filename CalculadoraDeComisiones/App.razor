@@ -1,0 +1,21 @@
+﻿<ErrorBoundary>
+    <ChildContent>
+        <Router AppAssembly="@typeof(App).Assembly">
+            <Found Context="routeData">
+                <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
+            </Found>
+            <NotFound>
+                <LayoutView Layout="@typeof(Layout.MainLayout)">
+                    <RedirectToInicio />
+                </LayoutView>
+            </NotFound>
+        </Router>
+    </ChildContent>
+    <ErrorContent Context="ex">
+        <div style="color:red; padding: 20px;">
+            <h2>Error capturado:</h2>
+            <p>@ex.Message</p>
+            <p>@ex.StackTrace</p>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>

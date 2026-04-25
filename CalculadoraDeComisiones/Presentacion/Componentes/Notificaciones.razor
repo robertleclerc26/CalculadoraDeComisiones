@@ -1,0 +1,11 @@
+﻿@if (!string.IsNullOrEmpty(Mensaje))
+{
+    <div class="alert alert-info">
+        @Mensaje
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Mensaje { get; set; } = "";
+}

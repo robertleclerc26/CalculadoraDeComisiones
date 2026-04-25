@@ -1,0 +1,60 @@
+﻿@page "/historial"
+@inject IServicioTransacciones ServicioTransacciones
+
+<div class="calc-header">
+    <h1>Historial de <span class="main-accent">Transacciones</span></h1>
+    <h2 class="subtitle">Registro de todos los cálculos de comisiones realizados</h2>
+</div>
+
+<section>
+    <div class="panel" style="overflow-x: auto;">
+        <h3>Transacciones Recientes</h3>
+        @if (Transacciones.Count == 0)
+        {
+            <p style="color: #aaa; text-align: center; margin-top: 20px;">
+                No hay transacciones registradas aún.
+            </p>
+        }
+        else
+        {
+            <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #333; color: #aaa; text-align: left;">
+                        <th style="padding: 10px 8px;">Vendedor</th>
+                        <th style="padding: 10px 8px;">País</th>
+                        <th style="padding: 10px 8px;">Mes</th>
+                        <th style="padding: 10px 8px;">Ventas</th>
+                        <th style="padding: 10px 8px;">Descuentos</th>
+                        <th style="padding: 10px 8px;">Comisión</th>
+                        <th style="padding: 10px 8px;">Tasa</th>
+                        <th style="padding: 10px 8px;">Tier</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Transacciones)
+                    {
+                        <tr style="border-bottom: 1px solid #222;">
+                            <td style="padding: 10px 8px;">@t.Vendedor</td>
+                            <td style="padding: 10px 8px;">@t.Pais</td>
+                            <td style="padding: 10px 8px;">@t.Mes @t.Ano</td>
+                            <td style="padding: 10px 8px;">$@t.VentasTotales.ToString("N2")</td>
+                            <td style="padding: 10px 8px;">$@t.Descuentos.ToString("N2")</td>
+                            <td style="padding: 10px 8px; font-weight: bold;">$@t.Comision.ToString("N2")</td>
+                            <td style="padding: 10px 8px;">@((t.TasaUsada * 100).ToString("N2"))%</td>
+                            <td style="padding: 10px 8px;"><span class="tag">@t.Tier</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</section>
+
+@code {
+    private List<Transaccion> Transacciones = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Transacciones = await ServicioTransacciones.ObtenerTransaccionesAsync();
+    }
+}

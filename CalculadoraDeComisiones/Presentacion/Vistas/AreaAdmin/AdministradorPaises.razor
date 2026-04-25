@@ -1,0 +1,184 @@
+﻿@page "/admin/paises"
+@using Blazored.LocalStorage
+@inject IDatosPaises DatosPaises
+
+<div class="calc-header">
+    <h1>Administración de <span class="main-accent">Países</span></h1>
+    <h2 class="subtitle">Configura las tasas de comisión por país</h2>
+</div>
+
+<section class="paneles">
+    <div class="panel izquierda" style="flex: 1 1 35%;">
+        <h3>@(Editando ? "Editar País" : "Nuevo País")</h3>
+        <label>
+            Nombre del País
+            <input type="text" @bind="NombrePais" placeholder="Ej: República Dominicana" />
+        </label>
+        <label>
+            Moneda
+            <input type="text" @bind="Moneda" placeholder="Ej: DOP" />
+        </label>
+        <label>
+            Tasa Base (%)
+            <input type="number" @bind="TasaBase" placeholder="Ej: 15" />
+        </label>
+        <label>
+            Tasa Bonus (%)
+            <input type="number" @bind="TasaBonus" placeholder="Ej: 5" />
+        </label>
+        <label>
+            Umbral Bonus
+            <input type="number" @bind="UmbralBonus" placeholder="Ej: 10000" />
+        </label>
+        <button class="btn-principal" @onclick="GuardarPais">
+            @(Editando ? "Actualizar País" : "Agregar País")
+        </button>
+        @if (Editando)
+        {
+            <button class="btn-principal" style="margin-top: 8px; background: #333; color: #fff;"
+                    @onclick="CancelarEdicion">
+                Cancelar
+            </button>
+        }
+        @if (!string.IsNullOrEmpty(Mensaje))
+        {
+            <p style="margin-top: 14px; color: #aaa; text-align: center;">@Mensaje</p>
+        }
+    </div>
+
+    <div class="panel" style="flex: 1 1 60%; overflow-x: auto;">
+        <h3>Países Registrados</h3>
+        @if (Paises.Count == 0)
+        {
+            <p style="color: #aaa; text-align: center; margin-top: 20px;">
+                No hay países registrados aún.
+            </p>
+        }
+        else
+        {
+            <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #333; color: #aaa; text-align: left;">
+                        <th style="padding: 10px 8px;">País</th>
+                        <th style="padding: 10px 8px;">Moneda</th>
+                        <th style="padding: 10px 8px;">Tasa Base</th>
+                        <th style="padding: 10px 8px;">Tasa Bonus</th>
+                        <th style="padding: 10px 8px;">Umbral</th>
+                        <th style="padding: 10px 8px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Paises)
+                    {
+                        <tr style="border-bottom: 1px solid #222;">
+                            <td style="padding: 10px 8px;">@p.Nombre</td>
+                            <td style="padding: 10px 8px;">@p.Moneda</td>
+                            <td style="padding: 10px 8px;">@p.TasaBase%</td>
+                            <td style="padding: 10px 8px;">@p.TasaBonus%</td>
+                            <td style="padding: 10px 8px;">@p.UmbralBonus.ToString("N0")</td>
+                            <td style="padding: 10px 8px;">
+                                <button class="calc-link" style="margin-right:10px;"
+                                        @onclick="() => Editar(p)">
+                                    ✏️ Editar
+                                </button>
+                                <button class="calc-link" style="color:#ff6b6b;"
+                                        @onclick="() => Eliminar(p)">
+                                    🗑️ Eliminar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</section>
+
+@code {
+    public string NombrePais { get; set; } = "";
+    public string Moneda { get; set; } = "";
+    public double TasaBase { get; set; }
+    public double TasaBonus { get; set; }
+    public double UmbralBonus { get; set; }
+    public string Mensaje { get; set; } = "";
+    public bool Editando { get; set; } = false;
+    private Nacion? NacionEnEdicion;
+    private List<Nacion> Paises = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await DatosPaises.CargarAsync();
+        Paises = DatosPaises.ObtenerPaises();
+    }
+
+    async Task GuardarPais()
+    {
+        if (string.IsNullOrWhiteSpace(NombrePais))
+        {
+            Mensaje = "El nombre del país es obligatorio.";
+            return;
+        }
+
+        if (Editando && NacionEnEdicion != null)
+        {
+            NacionEnEdicion.Nombre = NombrePais;
+            NacionEnEdicion.Moneda = Moneda;
+            NacionEnEdicion.TasaBase = TasaBase / 100;
+            NacionEnEdicion.TasaBonus = TasaBonus / 100;
+            NacionEnEdicion.UmbralBonus = UmbralBonus;
+            await DatosPaises.EditarNacionAsync(NacionEnEdicion);
+            Editando = false;
+            NacionEnEdicion = null;
+        }
+        else
+        {
+            await DatosPaises.AgregarNacionAsync(new Nacion
+            {
+                Nombre = NombrePais,
+                Moneda = Moneda,
+                TasaBase = TasaBase / 100,
+                TasaBonus = TasaBonus / 100,
+                UmbralBonus = UmbralBonus
+            });
+        }
+
+        Mensaje = Editando ? "País actualizado." : "País agregado.";
+        LimpiarFormulario();
+        Paises = DatosPaises.ObtenerPaises();
+    }
+
+    void Editar(Nacion p)
+    {
+        NacionEnEdicion = p;
+        NombrePais = p.Nombre;
+        Moneda = p.Moneda;
+        TasaBase = p.TasaBase * 100;
+        TasaBonus = p.TasaBonus * 100;
+        UmbralBonus = p.UmbralBonus;
+        Editando = true;
+        Mensaje = "";
+    }
+
+    async Task Eliminar(Nacion p)
+    {
+        await DatosPaises.EliminarNacionAsync(p.Nombre);
+        Paises = DatosPaises.ObtenerPaises();
+        Mensaje = "País eliminado.";
+    }
+
+    void CancelarEdicion()
+    {
+        Editando = false;
+        NacionEnEdicion = null;
+        LimpiarFormulario();
+    }
+
+    void LimpiarFormulario()
+    {
+        NombrePais = "";
+        Moneda = "";
+        TasaBase = 0;
+        TasaBonus = 0;
+        UmbralBonus = 0;
+    }
+}
